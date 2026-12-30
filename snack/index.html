@@ -134,8 +134,9 @@ const CFG = {
   clearBonus: 300, bone: 120,
 };
 const RANKS = [[0,'아직 배고픈 신입'],[250,'몰래 먹는 인턴'],[700,'간식 담당 대리'],[1300,'눈치 백 단 과장'],[2200,'전설의 간식 부장']];
-const DENY = ['저 안 먹었는데요?','이거 부장님 건데요?','볼살인데요?','맛 검사 중이었습니다!','치킨이 뛰어들었어요!','원래 입이 이래요.'];
-const FAKE = ['에취!','아이고, 목이야.','어디 보자…','커피가 없네.'];
+// 들켰을 때: [덕쿵찌 대사, 목소리 파일, 부장님 대사] (목소리는 덕쿵찌 영상에서 가져옴)
+const DENY = [['제 방귀예요!','v_fart','이게 무슨 냄새야?'],['저는 먹는데요?','v_ieat','자네 지금 뭐 먹나?'],['저 방금 밥 먹었는데요?','v_rice','자네 지금 뭐 먹나?']];
+const FAKE = ['에취!','에취!','흐음…','커피가 없네.'];
 const GOOD = ['음, 열심히군.','착하군.','수상한데…','무슨 냄새지?'];
 
 const $ = i => document.getElementById(i), stage = $('stage'), world = $('world');
@@ -145,8 +146,8 @@ const num = n => Math.round(n).toLocaleString('ko-KR');
 let best = 0, bestNew = false;
 try { best = +localStorage.getItem('dk-snack-best') || 0 } catch {}
 
-/* ---- 소리: 파일 없이 합성 ---- */
-let ac, on = true, noise, out, keep;
+/* ---- 소리: snd 폴더의 파일 ---- */
+let ac, on = true, out, keep, voice;
 // 아이폰은 무음 스위치가 켜져 있으면 합성음을 끈다: 영상처럼 '재생' 소리로 바꿔 준다
 function quietWav() {
   const n = 4000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -161,35 +162,50 @@ function audio() {
   if (on && keep.paused) keep.play().catch(() => {});
   if (!ac) {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    ac = new A(); out = ac.createGain(); out.gain.value = 2.6;
-    const lim = ac.createDynamicsCompressor(); out.connect(lim).connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate);
-    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    ac = new A(); out = ac.createGain(); out.gain.value = .62;
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 14; lim.attack.value = .002; out.connect(lim).connect(ac.destination);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
-function tone(f, f2, dur, type = 'square', vol = .09, at = 0) {
-  if (!ac || !on) return;
-  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g).connect(out); o.start(t); o.stop(t + dur);
+const buf = {};
+const NAMES = 'v_yes v_quit v_fart v_ieat v_rice v_boss crunch1 crunch2 crunch3 chew1 chew2 key1 key2 key3 hm hmm growl turn achoo scratch phew bone chime pluck wood heart'.split(' ');
+{ // 시작 버튼을 누르기 전에 미리 읽어 둔다
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (O) { const oc = new O(1, 1, 44100); for (const n of NAMES) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => oc.decodeAudioData(b, ok, no))).then(b => { buf[n] = b }).catch(() => {}) }
 }
-function crunch() {
-  if (!ac || !on) return;
-  const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noise; s.playbackRate.value = rnd(.8, 1.3); f.type = 'bandpass'; f.frequency.value = rnd(1100, 2100); f.Q.value = 1.1;
-  g.gain.setValueAtTime(.28, t); g.gain.exponentialRampToValueAtTime(.001, t + .09);
-  s.connect(f).connect(g).connect(out); s.start(t, 0, .1);
+function play(n, vol = 1, rate = 1, at = 0) {
+  if (!ac || !on || !buf[n]) return;
+  const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = buf[n]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start(ac.currentTime + at); return s;
 }
+function talk(n, at = 0) { shut(); voice = play(n, 1.25, 1, at) }
+function shut() { try { voice?.stop() } catch {} voice = null }
 const sfx = {
-  start: () => [392, 523, 659].forEach((f, i) => tone(f, f, .14, 'triangle', .16, i * .1)),
-  tell: () => { tone(520, 700, .1, 'triangle', .16); tone(700, 900, .1, 'triangle', .16, .1) },
-  look: () => tone(170, 120, .2, 'sawtooth', .1),
-  caught: () => { tone(420, 90, .5, 'sawtooth', .16); tone(210, 60, .6, 'square', .1, .06) },
-  bonus: () => { tone(780, 790, .07, 'square', .06); tone(1170, 1180, .12, 'square', .06, .07) },
-  bone: () => tone(300, 620, .1, 'triangle', .14),
-  clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .2, 'square', .07, i * .12)),
+  start: () => talk('v_yes'),
+  eat: c => c % 4 === 3 ? play('chew' + (Math.random() < .5 ? 1 : 2), .75, rnd(.9, 1.15)) : play('crunch' + (1 + Math.random() * 3 | 0), rnd(.55, .8), rnd(.88, 1.15)),
+  tell: () => play('hm', .95, rnd(.94, 1.06)),
+  fake: t => t === '에취!' ? play('achoo', .9, 1, .05) : play('hmm', .9),
+  look: () => play('turn', .8),
+  back: () => play('turn', .3, 1.2),
+  safe: () => play('hmm', .55, .95, .25),
+  bonus: () => play('phew', .9, 1, .1),
+  bone: () => play('bone', .6, rnd(.92, 1.1)),
+  caught: v => { play('scratch', .8); play('growl', 1, 1, .22); talk(v, .75) },
+  sigh: () => talk('v_boss'),
+  clear: () => { play('chime', .7); talk('v_quit', .55) },
 };
+/* 상황 소리: 등 돌리면 살금살금 음악, 낌새면 심장 소리, 쳐다보면 음악이 멈추고 타자 소리 */
+const TUNE = [0, , 0, 3, , 5, 6, 5, 3, , 0, , -5, -2, 0, , 0, , 0, 3, , 5, 6, 7, 10, , 7, , 6, 5, 3, ,];
+let beat = 0, nb = 0, nk = 0, nh = 0;
+function scene(now) { // 초 단위 시각
+  if (boss === 'away') {
+    if (now >= nb) {
+      const f = 1 + .22 * t / CFG.time, n = TUNE[beat % TUNE.length]; nb = Math.max(nb, now - .1) + .19 / f;
+      if (n !== undefined) play('pluck', hold ? .5 : .4, 2 ** (n / 12)); if (beat % 4 === 2) play('wood', .22); if (beat % 8 === 0) play('pluck', .4, .5); beat++;
+    }
+  } else { nb = now + .1; beat = 0; if (now >= nh) { nh = now + (boss === 'look' ? .62 : .42); play('heart', .85) } }
+  if (!hold && boss !== 'away' && now >= nk) { nk = now + rnd(.06, .17); play('key' + (1 + Math.random() * 3 | 0), rnd(.35, .6), rnd(.9, 1.12)) }
+}
 
 /* ---- 그림 ---- */
 const show = (id, s) => { for (const m of $(id).children) m.classList.toggle('on', m.dataset.s === s) };
@@ -214,10 +230,10 @@ function crumbs(n, far = 1) {
 const BONE = '<svg viewBox="0 0 32 32"><path d="M9 20 20 9a4 4 0 1 1 5-3 4 4 0 1 1-3 5L11 22a4 4 0 1 1-3 5 4 4 0 1 1 1-7z" fill="#fff6e0" stroke="#7a4a1f" stroke-width="1.6"/></svg>';
 
 /* ---- 게임 ---- */
-let mode = 'home', hold = false, score, t, boss, bt, dur, mult, eatT, bones, shake = 0, lastEat, chew, endT, line = '', first;
+let lost = false, mode = 'home', hold = false, score, t, boss, bt, dur, mult, eatT, bones, shake = 0, lastEat, chew, endT, line = '', first;
 function setBoss(s, d) { boss = s; bt = 0; dur = d; stage.dataset.boss = s; show('boss', s === 'fakeside' ? 'side' : s) }
 function start() {
-  audio(); sfx.start(); mode = 'play'; score = 0; t = 0; mult = 1; eatT = 0; bones = 0; lastEat = -9; chew = 0; first = true; hold = false;
+  audio(); sfx.start(); mode = 'play'; nb = performance.now() / 1000 + .75; beat = 0; score = 0; t = 0; mult = 1; eatT = 0; bones = 0; lastEat = -9; chew = 0; first = true; hold = false;
   $('bones').innerHTML = ''; $('home').hidden = $('over').hidden = true; $('hud').hidden = false; hush();
   show('dog', 'work'); setBoss('away', 2.6); say('ds', '지금이야, 꾹 눌러!', 1800);
 }
@@ -225,18 +241,18 @@ function nextBoss() {
   const p = t / CFG.time;
   if (boss === 'away') {
     const fake = !first && Math.random() < CFG.fake; first = false;
-    setBoss(fake ? 'fakeside' : 'side', lerp(...CFG.tell, p) * rnd(.85, 1.15)); sfx.tell();
-    say('bs', fake && Math.random() < .5 ? pick(FAKE) : '응?', 600);
+    setBoss(fake ? 'fakeside' : 'side', lerp(...CFG.tell, p) * rnd(.85, 1.15)); const say1 = fake && Math.random() < .6 ? pick(FAKE) : '응?';
+    say1 === '응?' ? sfx.tell() : sfx.fake(say1); say('bs', say1, 600);
   } else if (boss === 'side') {
     setBoss('look', rnd(...CFG.look)); sfx.look(); shake = Math.max(shake, .25);
     if (!hold && t - lastEat < CFG.close) { score += CFG.closeBonus; fly('아슬아슬! +' + CFG.closeBonus, 50, 50); sfx.bonus() }
-    if (!hold) say('bs', pick(GOOD), 800);
-  } else setBoss('away', boss === 'look' && Math.random() < .2 + p * .15 ? .55 : rnd(...CFG.away) * lerp(1, .72, p));
+    if (!hold) { say('bs', pick(GOOD), 800); sfx.safe() }
+  } else { sfx.back(); setBoss('away', boss === 'look' && Math.random() < .2 + p * .15 ? .55 : rnd(...CFG.away) * lerp(1, .72, p)) }
 }
 function finish(clear) {
   mode = 'end'; endT = 0; hold = false; $('mult').style.opacity = 0; $('danger').style.opacity = 0;
-  if (clear) { score += CFG.clearBonus; line = '6시 정각, 저 퇴근합니다!'; show('dog', 'happy'); show('boss', 'away'); hush(); say('ds', line, 1500); fly('퇴근 성공! +' + CFG.clearBonus); sfx.clear() }
-  else { line = pick(DENY); show('dog', 'caught'); show('boss', 'look'); shake = calm ? 0 : 1; crumbs(16, 2); hush(); say('bs', '자네 지금 뭐 먹나?', 1500); setTimeout(() => mode === 'end' && say('ds', line, 1300), 500); sfx.caught(); navigator.vibrate?.(120) }
+  if (clear) { score += CFG.clearBonus; line = '저 먼저 퇴근하겠습니다!'; show('dog', 'happy'); show('boss', 'away'); hush(); say('ds', line, 1500); fly('퇴근 성공! +' + CFG.clearBonus); sfx.clear(); lost = false }
+  else { const [l, v, q] = pick(DENY); line = l; show('dog', 'caught'); show('boss', 'look'); shake = calm ? 0 : 1; crumbs(16, 2); hush(); say('bs', q, 1500); setTimeout(() => mode === 'end' && say('ds', line, 1500), 700); sfx.caught(v); lost = true; navigator.vibrate?.(120) }
   score = Math.round(score); bestNew = score > best; if (bestNew) { best = score; try { localStorage.setItem('dk-snack-best', best) } catch {} }
   $('score').textContent = num(score);
 }
@@ -244,6 +260,7 @@ const rankOf = s => RANKS.filter(r => s >= r[0]).pop()[1];
 function results() {
   mode = 'over'; hush(); $('hud').hidden = true; $('over').hidden = false;
   $('line').textContent = '“' + line + '”'; $('res').textContent = num(score); $('rank').textContent = '오늘의 직급: ' + rankOf(score);
+  if (lost) { sfx.sigh(); say('bs', '내가 말을 말아야지.', 1700) }
   $('best1').textContent = bestNew && score ? '최고 기록을 새로 썼어요!' : '내 최고 기록 ' + num(best) + ' kcal';
 }
 let prev = 0;
@@ -256,19 +273,20 @@ function frame(now) {
       if (boss === 'look' && bt > CFG.grace) finish(false);
       else {
         mult = Math.min(CFG.multMax, mult + CFG.multUp * dt); score += CFG.rate * mult * dt; lastEat = t; eatT += dt;
-        const c = eatT / .13 | 0; if (c !== chew) { chew = c; show('dog', c % 2 ? 'eat1' : 'eat2'); if (c % 2) { crunch(); crumbs(2) } }
+        const c = eatT / .13 | 0; if (c !== chew) { chew = c; show('dog', c % 2 ? 'eat1' : 'eat2'); if (c % 2) { sfx.eat(c >> 1); crumbs(2) } }
         if (score / CFG.bone > bones + 1) { bones++; if (bones < 60) $('bones').insertAdjacentHTML('beforeend', BONE); fly(pick(['냠!', '바삭!', '꿀맛!']), rnd(28, 72), 52); sfx.bone() }
       }
     } else mult = 1;
     if (mode === 'play') {
       if (bt >= dur) nextBoss();
+      scene(now / 1000);
       const m = Math.min(1, t / CFG.time);
       $('score').textContent = num(score); $('fill').style.width = m * 100 + '%'; $('time').textContent = '5:' + String(Math.min(59, 30 + (m * 30 | 0))).padStart(2, '0');
       $('mult').style.opacity = hold && mult > 1.25 ? 1 : 0; $('mult').textContent = '×' + mult.toFixed(1);
       $('danger').style.opacity = boss === 'look' ? .55 : boss.endsWith('side') ? .22 : 0;
       if (t >= CFG.time) finish(true);
     }
-  } else if (mode === 'end') { endT += dt; if (endT > 1.9) results() }
+  } else if (mode === 'end') { endT += dt; if (endT > 2.7) results() }
   shake = Math.max(0, shake - dt * 2.2);
   const s = calm ? 0 : shake * shake * 16, z = mode === 'end' && line && !calm && $('dog').lastElementChild.className !== 'on' ? 1 + Math.min(.12, endT * .5) : 1;
   world.style.transform = mode === 'over' ? 'translateY(-19%)' : s || z > 1 ? `translate(${rnd(-s, s)}px,${rnd(-s, s)}px) scale(${z + s * .002})` : '';
@@ -287,7 +305,7 @@ stage.addEventListener('touchstart', e => { if (mode === 'play') e.preventDefaul
 addEventListener('keydown', e => { if (e.code === 'Space' && mode === 'play') { e.preventDefault(); press() } });
 addEventListener('keyup', e => { if (e.code === 'Space') release() });
 $('go').onclick = $('again').onclick = start;
-$('snd').onclick = () => { on = !on; if (on) { audio(); sfx.start() } else keep?.pause(); $('snd').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('snd').setAttribute('aria-pressed', on) };
+$('snd').onclick = () => { on = !on; if (on) { audio(); sfx.start() } else { shut(); keep?.pause() } $('snd').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('snd').setAttribute('aria-pressed', on) };
 if (best) { $('best0').hidden = false; $('best0').textContent = '내 최고 기록 ' + num(best) + ' kcal' }
 const imgs = [...document.querySelectorAll('#world img')];
 Promise.all(imgs.map(i => i.decode().catch(() => {}))).then(() => { $('go').disabled = false; $('go').textContent = '시작하기' });
