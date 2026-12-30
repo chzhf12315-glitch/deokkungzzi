@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>부장님 몰래 간식 먹기 | 덕쿵찌</title>
+<meta name="description" content="꾹 누르면 먹고, 손을 떼면 일하는 척! 오늘도 뻔뻔한 덕쿵찌의 45초 눈치 게임">
+<meta property="og:title" content="부장님 몰래 간식 먹기 | 덕쿵찌">
+<meta property="og:description" content="꾹 누르면 먹고, 손을 떼면 일하는 척! 퇴근까지 버틸 수 있을까?">
+<meta property="og:image" content="https://chzhf12315-glitch.github.io/deokkungzzi/snack/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2a2130">
+<link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* 저녁 사무실 한 장면이 화면 전체. 노을 주황 + 네이비 조끼 + 치킨 노랑 */
+:root{--ink:#1d2440;--cream:#fff8ea;--yolk:#ffc83d;--red:#e8402f;--navy:#2c3d63}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#2a2130;color:var(--ink);font:18px/1.35 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color-scheme:light}
+[hidden]{display:none!important}
+#stage{position:relative;height:100%;max-width:min(520px,66vh);margin:auto;overflow:hidden;container-type:size;touch-action:none;background:#d99a63}
+#world{position:absolute;inset:0;transform-origin:50% 30%}
+#world img{position:absolute;pointer-events:none;-webkit-user-drag:none}
+#bg{inset:0;width:100%;height:100%;object-fit:cover}
+.who{position:absolute;left:50%;aspect-ratio:1;pointer-events:none}
+.who img{inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0}
+.who img.on{opacity:1}
+#boss{width:min(66cqw,38cqh);bottom:52cqh;margin-left:calc(min(66cqw,38cqh)/-2);transform-origin:50% 100%}
+#wall{position:absolute;left:0;right:0;bottom:0;height:53cqh;background:linear-gradient(#5d6f86,#3f4e63)}
+#wall::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:linear-gradient(#e9edf2,#9aa6b5);box-shadow:0 4px 10px #0005}
+#dog{--d:min(100cqw,49cqh);width:var(--d);bottom:calc(19cqh - var(--d)*.0911);margin-left:calc(var(--d)/-2);transform-origin:50% 100%}
+#desk{position:absolute;left:0;right:0;bottom:0;height:19cqh;background:url(desk.jpg) 50% 0/100% 100%;box-shadow:0 -2px 0 #e9a765,0 -12px 26px #0006}
+#desk::after{content:"";position:absolute;left:14%;right:14%;top:-4px;height:26px;border-radius:50%;background:radial-gradient(#0009,#0000 70%)}
+#bones{position:absolute;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap-reverse;gap:2px;height:7cqh;overflow:hidden}
+#bones svg{width:26px;height:26px;filter:drop-shadow(0 2px 1px #0005)}
+#danger{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 24px var(--red);transition:opacity .12s}
+/* 상단 */
+#hud{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#hud>div{background:var(--cream);border-radius:14px;padding:6px 12px;box-shadow:0 3px 0 #0003}
+#score{font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
+#hud small{font-size:14px;display:block}
+#clock b{font-size:22px;font-weight:400;font-variant-numeric:tabular-nums}
+#bar{height:6px;border-radius:3px;background:#d8cdb8;margin-top:3px;width:88px;overflow:hidden}
+#bar i{display:block;height:100%;background:var(--red);width:0}
+#mult{position:absolute;left:16%;top:43%;translate:-50% 0;font-size:34px;color:var(--yolk);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;opacity:0;margin-top:env(safe-area-inset-top,0px)}
+#snd{position:absolute;right:12px;top:calc(88px + env(safe-area-inset-top,0px));z-index:6;border:0;border-radius:12px;background:#1d2440cc;color:#fff;font:15px Jua,sans-serif;min-height:44px;padding:0 12px}
+/* 말풍선, 떠오르는 글자 */
+.say{position:absolute;left:50%;translate:-50% 0;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 14px;font-size:21px;white-space:nowrap;opacity:0;pointer-events:none;z-index:3}
+.say.on{opacity:1;animation:pop .18s}
+#bs{top:calc(74px + env(safe-area-inset-top,0px))}
+#ds{bottom:58cqh}
+.fly{position:absolute;font-size:28px;color:var(--yolk);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none;animation:fly .8s forwards;z-index:3;white-space:nowrap}
+.crumb{position:absolute;width:8px;height:7px;border-radius:40%;background:#c8792b;pointer-events:none;animation:crumb .6s ease-in forwards}
+@keyframes pop{from{scale:.5}60%{scale:1.1}}
+@keyframes fly{from{translate:-50% 0;scale:.6}25%{scale:1.15}to{translate:-50% -90px;opacity:0}}
+@keyframes crumb{to{transform:translate(var(--x),var(--y)) rotate(300deg);opacity:0}}
+@keyframes breathe{50%{transform:scaleY(1.012)}}
+/* 화면 */
+.panel{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(22px + env(safe-area-inset-bottom,0px));touch-action:manipulation}
+#home>div:first-child{pointer-events:none}#home{justify-content:space-between;background:linear-gradient(#2a1e3acc 0,#2a1e3a00 34%,#2a1e3a00 58%,#2a1e3ae6 82%);color:#fff}
+h1{font-weight:400;font-size:clamp(34px,11cqw,54px);line-height:1.05;margin:8px 0 0;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+.tag{margin:6px 0 0;font-size:18px}
+.foot{width:100%;max-width:340px;display:grid;gap:12px}
+.foot p{margin:0;font-size:19px}
+.btn{display:block;width:100%;border:0;border-radius:18px;background:var(--yolk);color:var(--ink);font:24px/1.1 Jua,sans-serif;padding:17px 12px;box-shadow:0 6px 0 #b97f0c;text-decoration:none;cursor:pointer;text-align:center}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #b97f0c}.btn:disabled{filter:grayscale(1);opacity:.75}
+.btn.sub{background:var(--navy);color:#fff;font-size:19px;padding:14px 10px;box-shadow:0 5px 0 #16213c}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#over{justify-content:flex-end;background:linear-gradient(#0000 45%,#1d2440 74%)}
+#card{background:var(--cream);border-radius:24px;padding:18px 18px 20px;width:100%;max-width:370px;display:grid;gap:10px;box-shadow:0 10px 30px #0006;animation:pop .22s}
+#card h2{font-weight:400;font-size:26px;line-height:1.2;margin:0}
+#res{font-size:50px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+#card p{margin:0;font-size:18px}
+@media(max-height:620px){#card{gap:7px;padding:12px 14px 16px}#res{font-size:38px}.btn{padding:12px 8px}}
+@media(prefers-reduced-motion:reduce){.say.on,#card,.who{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="stage" data-boss="away">
+  <div id="world">
+    <img id="bg" src="bg.jpg" alt="">
+    <div id="boss" class="who"><img class="on" data-s="away" src="boss_away.webp" alt="부장님"><img data-s="side" src="boss_side.webp" alt=""><img data-s="look" src="boss_look.webp" alt=""></div>
+    <div id="wall"></div>
+    <div id="desk"></div>
+    <div id="dog" class="who"><img class="on" data-s="work" src="dog_work.webp" alt="덕쿵찌"><img data-s="eat1" src="dog_eat1.webp" alt=""><img data-s="eat2" src="dog_eat2.webp" alt=""><img data-s="caught" src="dog_caught.webp" alt=""><img data-s="happy" src="dog_happy.webp" alt=""></div>
+    <div id="bones"></div>
+  </div>
+  <div id="danger"></div>
+  <div id="hud" hidden>
+    <div><small>몰래 먹은 양</small><span id="score">0</span> kcal</div>
+    <div id="clock"><small>퇴근 6:00</small><b id="time">5:30</b><div id="bar"><i id="fill"></i></div></div>
+  </div>
+  <div id="mult"></div>
+  <div class="say" id="bs"></div>
+  <div class="say" id="ds"></div>
+
+  <section class="panel" id="home">
+    <div><h1>부장님 몰래<br>간식 먹기</h1><p class="tag">오늘도 뻔뻔한 덕쿵찌</p></div>
+    <div class="foot">
+      <p>꾹 누르면 먹고, 손을 떼면 일하는 척!<br>부장님이 돌아보기 전에 떼세요.</p>
+      <button class="btn" id="go" disabled>덕쿵찌 출근 중</button>
+      <p id="best0" hidden></p>
+    </div>
+  </section>
+
+  <section class="panel" id="over" hidden>
+    <div id="card">
+      <h2 id="line"></h2>
+      <div><span id="res">0</span> kcal</div>
+      <p id="rank"></p>
+      <p id="best1"></p>
+      <button class="btn" id="again">다시 하기</button>
+      <a class="btn sub" href="https://www.instagram.com/deokkungzzi/">덕쿵찌 보러 가기</a>
+    </div>
+  </section>
+  <button id="snd" aria-pressed="true">소리 켜짐</button>
+</main>
+
+<script>
+{
+/* ---- 조절 숫자는 여기 한곳에 ---- */
+const CFG = {
+  time: 45,            // 한 판 길이(초)
+  rate: 38,            // 초당 kcal
+  multMax: 3, multUp: .9, // 계속 먹을 때 배수가 오르는 속도(초당)
+  away: [1.3, 3.3],    // 부장님이 등 돌린 시간
+  tell: [.8, .42],     // 돌아보기 전 낌새 시간: 처음 → 끝
+  look: [.8, 1.6],     // 쳐다보는 시간
+  fake: .32,           // 속임수 확률
+  grace: .14,          // 돌아본 뒤 봐주는 시간
+  close: .3, closeBonus: 50, // 아슬아슬 보너스
+  clearBonus: 300, bone: 120,
+};
+const RANKS = [[0,'아직 배고픈 신입'],[250,'몰래 먹는 인턴'],[700,'간식 담당 대리'],[1300,'눈치 백 단 과장'],[2200,'전설의 간식 부장']];
+const DENY = ['저 안 먹었는데요?','이거 부장님 건데요?','볼살인데요?','맛 검사 중이었습니다!','치킨이 뛰어들었어요!','원래 입이 이래요.'];
+const FAKE = ['에취!','아이고, 목이야.','어디 보자…','커피가 없네.'];
+const GOOD = ['음, 열심히군.','착하군.','수상한데…','무슨 냄새지?'];
+
+const $ = i => document.getElementById(i), stage = $('stage'), world = $('world');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], lerp = (a, b, t) => a + (b - a) * t;
+const num = n => Math.round(n).toLocaleString('ko-KR');
+let best = 0, bestNew = false;
+try { best = +localStorage.getItem('dk-snack-best') || 0 } catch {}
+
+/* ---- 소리: 파일 없이 합성 ---- */
+let ac, on = true, noise, out, keep;
+// 아이폰은 무음 스위치가 켜져 있으면 합성음을 끈다: 영상처럼 '재생' 소리로 바꿔 준다
+function quietWav() {
+  const n = 4000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
+}
+function audio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
+  if (!keep) { keep = new Audio(quietWav()); keep.loop = true; keep.setAttribute('playsinline', '') }
+  if (on && keep.paused) keep.play().catch(() => {});
+  if (!ac) {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    ac = new A(); out = ac.createGain(); out.gain.value = 2.6;
+    const lim = ac.createDynamicsCompressor(); out.connect(lim).connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+}
+function tone(f, f2, dur, type = 'square', vol = .09, at = 0) {
+  if (!ac || !on) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(out); o.start(t); o.stop(t + dur);
+}
+function crunch() {
+  if (!ac || !on) return;
+  const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noise; s.playbackRate.value = rnd(.8, 1.3); f.type = 'bandpass'; f.frequency.value = rnd(1100, 2100); f.Q.value = 1.1;
+  g.gain.setValueAtTime(.28, t); g.gain.exponentialRampToValueAtTime(.001, t + .09);
+  s.connect(f).connect(g).connect(out); s.start(t, 0, .1);
+}
+const sfx = {
+  start: () => [392, 523, 659].forEach((f, i) => tone(f, f, .14, 'triangle', .16, i * .1)),
+  tell: () => { tone(520, 700, .1, 'triangle', .16); tone(700, 900, .1, 'triangle', .16, .1) },
+  look: () => tone(170, 120, .2, 'sawtooth', .1),
+  caught: () => { tone(420, 90, .5, 'sawtooth', .16); tone(210, 60, .6, 'square', .1, .06) },
+  bonus: () => { tone(780, 790, .07, 'square', .06); tone(1170, 1180, .12, 'square', .06, .07) },
+  bone: () => tone(300, 620, .1, 'triangle', .14),
+  clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .2, 'square', .07, i * .12)),
+};
+
+/* ---- 그림 ---- */
+const show = (id, s) => { for (const m of $(id).children) m.classList.toggle('on', m.dataset.s === s) };
+let tb, td;
+function say(id, text, ms = 900) {
+  const e = $(id); e.textContent = text; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+  const t = setTimeout(() => e.classList.remove('on'), ms);
+  if (id === 'bs') { clearTimeout(tb); tb = t } else { clearTimeout(td); td = t }
+}
+function hush() { clearTimeout(tb); clearTimeout(td); $('bs').classList.remove('on'); $('ds').classList.remove('on') }
+function fly(text, x = 50, y = 46) {
+  const e = document.createElement('div'); e.className = 'fly'; e.textContent = text; e.style.left = x + '%'; e.style.top = y + '%';
+  stage.append(e); setTimeout(() => e.remove(), 800);
+}
+function crumbs(n, far = 1) {
+  if (calm) return;
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i'); e.className = 'crumb'; e.style.cssText = `left:${rnd(44, 56)}%;top:${rnd(62, 66)}%;--x:${rnd(-70, 70) * far}px;--y:${rnd(20, 110)}px`;
+    world.append(e); setTimeout(() => e.remove(), 600);
+  }
+}
+const BONE = '<svg viewBox="0 0 32 32"><path d="M9 20 20 9a4 4 0 1 1 5-3 4 4 0 1 1-3 5L11 22a4 4 0 1 1-3 5 4 4 0 1 1 1-7z" fill="#fff6e0" stroke="#7a4a1f" stroke-width="1.6"/></svg>';
+
+/* ---- 게임 ---- */
+let mode = 'home', hold = false, score, t, boss, bt, dur, mult, eatT, bones, shake = 0, lastEat, chew, endT, line = '', first;
+function setBoss(s, d) { boss = s; bt = 0; dur = d; stage.dataset.boss = s; show('boss', s === 'fakeside' ? 'side' : s) }
+function start() {
+  audio(); sfx.start(); mode = 'play'; score = 0; t = 0; mult = 1; eatT = 0; bones = 0; lastEat = -9; chew = 0; first = true; hold = false;
+  $('bones').innerHTML = ''; $('home').hidden = $('over').hidden = true; $('hud').hidden = false; hush();
+  show('dog', 'work'); setBoss('away', 2.6); say('ds', '지금이야, 꾹 눌러!', 1800);
+}
+function nextBoss() {
+  const p = t / CFG.time;
+  if (boss === 'away') {
+    const fake = !first && Math.random() < CFG.fake; first = false;
+    setBoss(fake ? 'fakeside' : 'side', lerp(...CFG.tell, p) * rnd(.85, 1.15)); sfx.tell();
+    say('bs', fake && Math.random() < .5 ? pick(FAKE) : '응?', 600);
+  } else if (boss === 'side') {
+    setBoss('look', rnd(...CFG.look)); sfx.look(); shake = Math.max(shake, .25);
+    if (!hold && t - lastEat < CFG.close) { score += CFG.closeBonus; fly('아슬아슬! +' + CFG.closeBonus, 50, 50); sfx.bonus() }
+    if (!hold) say('bs', pick(GOOD), 800);
+  } else setBoss('away', boss === 'look' && Math.random() < .2 + p * .15 ? .55 : rnd(...CFG.away) * lerp(1, .72, p));
+}
+function finish(clear) {
+  mode = 'end'; endT = 0; hold = false; $('mult').style.opacity = 0; $('danger').style.opacity = 0;
+  if (clear) { score += CFG.clearBonus; line = '6시 정각, 저 퇴근합니다!'; show('dog', 'happy'); show('boss', 'away'); hush(); say('ds', line, 1500); fly('퇴근 성공! +' + CFG.clearBonus); sfx.clear() }
+  else { line = pick(DENY); show('dog', 'caught'); show('boss', 'look'); shake = calm ? 0 : 1; crumbs(16, 2); hush(); say('bs', '자네 지금 뭐 먹나?', 1500); setTimeout(() => mode === 'end' && say('ds', line, 1300), 500); sfx.caught(); navigator.vibrate?.(120) }
+  score = Math.round(score); bestNew = score > best; if (bestNew) { best = score; try { localStorage.setItem('dk-snack-best', best) } catch {} }
+  $('score').textContent = num(score);
+}
+const rankOf = s => RANKS.filter(r => s >= r[0]).pop()[1];
+function results() {
+  mode = 'over'; hush(); $('hud').hidden = true; $('over').hidden = false;
+  $('line').textContent = '“' + line + '”'; $('res').textContent = num(score); $('rank').textContent = '오늘의 직급: ' + rankOf(score);
+  $('best1').textContent = bestNew && score ? '최고 기록을 새로 썼어요!' : '내 최고 기록 ' + num(best) + ' kcal';
+}
+let prev = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now;
+  if (mode === 'play') {
+    t += dt; bt += dt;
+    const eating = hold;
+    if (eating) {
+      if (boss === 'look' && bt > CFG.grace) finish(false);
+      else {
+        mult = Math.min(CFG.multMax, mult + CFG.multUp * dt); score += CFG.rate * mult * dt; lastEat = t; eatT += dt;
+        const c = eatT / .13 | 0; if (c !== chew) { chew = c; show('dog', c % 2 ? 'eat1' : 'eat2'); if (c % 2) { crunch(); crumbs(2) } }
+        if (score / CFG.bone > bones + 1) { bones++; if (bones < 60) $('bones').insertAdjacentHTML('beforeend', BONE); fly(pick(['냠!', '바삭!', '꿀맛!']), rnd(28, 72), 52); sfx.bone() }
+      }
+    } else mult = 1;
+    if (mode === 'play') {
+      if (bt >= dur) nextBoss();
+      const m = Math.min(1, t / CFG.time);
+      $('score').textContent = num(score); $('fill').style.width = m * 100 + '%'; $('time').textContent = '5:' + String(Math.min(59, 30 + (m * 30 | 0))).padStart(2, '0');
+      $('mult').style.opacity = hold && mult > 1.25 ? 1 : 0; $('mult').textContent = '×' + mult.toFixed(1);
+      $('danger').style.opacity = boss === 'look' ? .55 : boss.endsWith('side') ? .22 : 0;
+      if (t >= CFG.time) finish(true);
+    }
+  } else if (mode === 'end') { endT += dt; if (endT > 1.9) results() }
+  shake = Math.max(0, shake - dt * 2.2);
+  const s = calm ? 0 : shake * shake * 16, z = mode === 'end' && line && !calm && $('dog').lastElementChild.className !== 'on' ? 1 + Math.min(.12, endT * .5) : 1;
+  world.style.transform = mode === 'over' ? 'translateY(-19%)' : s || z > 1 ? `translate(${rnd(-s, s)}px,${rnd(-s, s)}px) scale(${z + s * .002})` : '';
+  const b = Math.sin(now / 1000 * (hold ? 24 : 2.4)) * (hold ? .014 : .006); $('dog').style.transform = calm ? '' : `scale(${1 - b},${1 + b})`;
+  $('boss').style.transform = calm ? '' : boss === 'look' ? `scale(${1.1 - Math.min(.04, bt * .2)})` : boss?.endsWith('side') ? `rotate(${Math.sin(now / 40) * .7}deg)` : `scaleY(${1 + Math.sin(now / 700) * .006})`;
+  requestAnimationFrame(frame);
+}
+function press() { if (mode !== 'play' || hold) return; hold = true; audio(); $('ds').classList.remove('on'); chew = -1; eatT = 0 }
+function release() { if (!hold) return; hold = false; if (mode === 'play') show('dog', 'work') }
+stage.addEventListener('pointerdown', e => { if (e.target.closest('button,a')) return; e.preventDefault(); press() });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, release);
+for (const n of ['touchend', 'click']) addEventListener(n, () => { if (mode !== 'home') audio() }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); keep?.pause() } });
+addEventListener('contextmenu', e => e.preventDefault());
+stage.addEventListener('touchstart', e => { if (mode === 'play') e.preventDefault() }, { passive: false });
+addEventListener('keydown', e => { if (e.code === 'Space' && mode === 'play') { e.preventDefault(); press() } });
+addEventListener('keyup', e => { if (e.code === 'Space') release() });
+$('go').onclick = $('again').onclick = start;
+$('snd').onclick = () => { on = !on; if (on) { audio(); sfx.start() } else keep?.pause(); $('snd').textContent = on ? '소리 켜짐' : '소리 꺼짐'; $('snd').setAttribute('aria-pressed', on) };
+if (best) { $('best0').hidden = false; $('best0').textContent = '내 최고 기록 ' + num(best) + ' kcal' }
+const imgs = [...document.querySelectorAll('#world img')];
+Promise.all(imgs.map(i => i.decode().catch(() => {}))).then(() => { $('go').disabled = false; $('go').textContent = '시작하기' });
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
